@@ -20,7 +20,7 @@ enum PaymentMethod {
   CASH
   CARD
   MOBILE_BANKING
-  due
+  DUE
 }
 
 enum OrderStatus {

@@ -1,0 +1,6 @@
+export interface ICreateStaffPayload {
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+}

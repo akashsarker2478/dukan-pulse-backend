@@ -29,7 +29,7 @@ export const checkStoreAccess = async(storeId: string,
   user:{id:string, role: UserRole, storeId?: string | null})=>{
     const store = await prisma.store.findUnique({
       where:{id : storeId},
-      include:{owner:{select :{status : true } } }
+      include:{owner:{select :{id: true, name: true,status : true } } }
     });
 
     if(!store){

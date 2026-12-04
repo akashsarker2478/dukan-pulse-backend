@@ -79,7 +79,13 @@
 
 - `PATCH /api/v1/stores/:storeId/products/:productId` - Update product details with store-scoped category and unique SKU validation, `sellPrice >= buyPrice` check, and `buyPrice` restriction for `STAFF` *(Merchant & Staff)*
 
+- `GET /api/v1/stores/:storeId/products/low-stock` - Retrieve active low-stock products (`stock <= lowStockThreshold`) ordered by lowest stock first with category details, masking `buyPrice` for `STAFF` *(Merchant & Staff)*
+
 - `DELETE /api/v1/stores/:storeId/products/:productId` - Soft-delete a store product by setting `isActive` to `false` *(Merchant only)*
+
+### **Staff Management (`/api/v1/stores/:storeId/staff`)**
+- `POST /api/v1/stores/:storeId/staff` - Create a new `STAFF` account under a store with Zod validation, duplicate email check, bcrypt password hashing, and store/merchant context in response *(Merchant only)*
+
 ## 📂 Project Structure
 
 ```text
