@@ -86,6 +86,14 @@
 ### **Staff Management (`/api/v1/stores/:storeId/staff`)**
 - `POST /api/v1/stores/:storeId/staff` - Create a new `STAFF` account under a store with Zod validation, duplicate email check, bcrypt password hashing, and store/merchant context in response *(Merchant only)*
 
+- `GET /api/v1/stores/:storeId/staff` - Retrieve all `STAFF` members belonging to a store without exposing `password` *(Merchant only)*
+
+- `GET /api/v1/stores/:storeId/staff/:staffId` - Retrieve a single store-scoped `STAFF` member's details without `password` *(Merchant only)*
+
+- `PATCH /api/v1/stores/:storeId/staff/:staffId` - Update a store staff member's profile details (`name`, `email`, `phone`) with duplicate email validation *(Merchant only)*
+
+- `PATCH /api/v1/stores/:storeId/staff/:staffId/status` - Toggle a store staff member's status between `ACTIVE` and `BLOCKED` *(Merchant only)*
+
 ## 📂 Project Structure
 
 ```text
