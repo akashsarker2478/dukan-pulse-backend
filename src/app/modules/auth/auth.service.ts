@@ -6,6 +6,7 @@ import { jwtHelper } from "../../../shared/jwtHelper";
 import config from "../../../config";
 import ApiError from "../../../shared/apiError";
 import httpStatus from "http-status";
+import { assertStoreAccessible } from "../../../shared/storeAccess";
 
 //merchant register
 const registerMerchantIntoDB = async (payload: IRegisterMerchantPayload) => {
@@ -85,10 +86,10 @@ const loginMerchantIntoDB = async (payload: ILoginPayload) => {
       "Your account has been deactivated. Please contact support.",
     );
   }
-  // TODO: staff API বানানোর পর এই ব্লকটা চালু করতে হবে
-  //   if (user.role === UserRole.STAFF && user.storeId) {
-  //   await assertStoreAccessible(user.storeId);
-  // }
+  
+    if (user.role === UserRole.STAFF && user.storeId) {
+    await assertStoreAccessible(user.storeId);
+  }
 
   const tokenPayload = {
     id: user.id,

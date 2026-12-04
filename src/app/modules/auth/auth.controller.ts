@@ -24,7 +24,12 @@ const loginMerchant = catchAsync(async (req: Request, res: Response) => {
   const { accessToken, refreshToken, user } = result;
 
   setAuthCookies(res, { accessToken, refreshToken });
-  const roleLabel = user?.role === UserRole.SUPER_ADMIN?"Super Admin" : "Merchant";
+  const roleLabel =
+    user?.role === UserRole.SUPER_ADMIN
+      ? "Super Admin"
+      : user?.role === UserRole.STAFF
+        ? "Staff"
+        : "Merchant";
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,

@@ -8,7 +8,7 @@ const createStaffZodSchema = z.object({
       .min(2, { error: "Name must be at least 2 characters" })
       .max(50, { error: "Name cannot exceed 50 characters" }),
 
-    email: z.email({ error: "A valid email is required" }),
+    email: z.email({ error: "A valid email is required" }).trim().toLowerCase(),
 
     password: z
       .string({ error: "Password is required" })
