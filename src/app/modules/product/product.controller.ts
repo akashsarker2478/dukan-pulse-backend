@@ -38,11 +38,15 @@ const getProduct = catchAsync(async (req: Request, res: Response) => {
 });
 
 const getSingleProduct = catchAsync(async (req: Request, res: Response) => {
-    const storeId = req.params.storeId as string;
-    const productId = req.params.productId as string;
-    const user = req.user as IAuthUser;
-    const result = await productService.getSingleProductFromDB(storeId,productId,user);
-    sendResponse(res, {
+  const storeId = req.params.storeId as string;
+  const productId = req.params.productId as string;
+  const user = req.user as IAuthUser;
+  const result = await productService.getSingleProductFromDB(
+    storeId,
+    productId,
+    user,
+  );
+  sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
     message: "Product retrieved successfully!",
@@ -51,11 +55,11 @@ const getSingleProduct = catchAsync(async (req: Request, res: Response) => {
 });
 
 const updateProduct = catchAsync(async (req: Request, res: Response) => {
-    const storeId = req.params.storeId as string;
-    const payload = req.body;
-    const productId = req.params.productId as string;
-    const user = req.user as IAuthUser;
-    const result = await productService.updateProductIntoDB(
+  const storeId = req.params.storeId as string;
+  const payload = req.body;
+  const productId = req.params.productId as string;
+  const user = req.user as IAuthUser;
+  const result = await productService.updateProductIntoDB(
     storeId,
     productId,
     payload,
@@ -66,6 +70,19 @@ const updateProduct = catchAsync(async (req: Request, res: Response) => {
     statusCode: httpStatus.OK,
     success: true,
     message: "Product updated successfully!",
+    data: result,
+  });
+});
+
+const getLowStockProducts = catchAsync(async (req: Request, res: Response) => {
+  const storeId = req.params.storeId as string;
+  const user = req.user as IAuthUser;
+  const result = await productService.getLowStockProductFromDB(storeId, user);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Low stock products retrieved successfully",
     data: result,
   });
 });
@@ -94,5 +111,6 @@ export const productController = {
   getProduct,
   getSingleProduct,
   updateProduct,
+  getLowStockProducts,
   deleteProduct,
 };

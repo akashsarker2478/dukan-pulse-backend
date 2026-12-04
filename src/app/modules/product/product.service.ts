@@ -151,6 +151,15 @@ const updateProductIntoDB = async (
 ) => {
   await checkStoreAccess(storeId, user);
   const isStaff = user.role === UserRole.STAFF;
+  if (
+    isStaff &&
+    (payload.buyPrice !== undefined || payload.isActive !== undefined)
+  ) {
+    throw new ApiError(
+      httpStatus.FORBIDDEN,
+      "Staff members cannot update buyPrice or isActive",
+    );
+  }
   const existingProduct = await prisma.product.findFirst({
     where: {
       storeId,
@@ -160,10 +169,7 @@ const updateProductIntoDB = async (
   });
 
   if (!existingProduct) {
-    throw new ApiError(
-      httpStatus.FORBIDDEN,
-      "Staff members are not allowed to update buyPrice",
-    );
+    throw new ApiError(httpStatus.NOT_FOUND, "Product not found in this store");
   }
   if (payload.categoryId) {
     const category = await prisma.category.findFirst({
@@ -190,18 +196,25 @@ const updateProductIntoDB = async (
     }
   }
 
-  const finalBuyPrice = payload.buyPrice ?? Number(existingProduct.buyPrice);
-  const finalSellPrice = payload.sellPrice ?? Number(existingProduct.sellPrice);
-  if (finalSellPrice < finalBuyPrice) {
-    throw new ApiError(
-      httpStatus.BAD_REQUEST,
-      "Sell price cannot be less than buy price",
-    );
+  if (
+    !isStaff &&
+    (payload.buyPrice !== undefined || payload.sellPrice !== undefined)
+  ) {
+    const finalBuyPrice = payload.buyPrice ?? Number(existingProduct.buyPrice);
+    const finalSellPrice =
+      payload.sellPrice ?? Number(existingProduct.sellPrice);
+
+    if (finalSellPrice < finalBuyPrice) {
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        "Sell price cannot be less than buy price",
+      );
+    }
   }
-  //Object.entries()	Object → Array
-  //Object.fromEntries()	Array → Object
-  const data = Object.fromEntries(
-    Object.entries({
+
+  return prisma.product.update({
+    where: { id: existingProduct.id },
+    data: {
       name: payload.name,
       description: payload.description,
       sku: payload.sku,
@@ -210,20 +223,24 @@ const updateProductIntoDB = async (
       lowStockThreshold: payload.lowStockThreshold,
       categoryId: payload.categoryId,
       isActive: payload.isActive,
-    }).filter((item) => {
-      const value = item[1];
-      return value !== undefined;
-    }),
-  );
-  return prisma.product.update({
-    where: { id: existingProduct.id },
-    data,
-    include: {
-      category: true,
     },
-    omit: {
-      buyPrice: isStaff,
+    include: { category: true },
+    omit: { buyPrice: isStaff },
+  });
+};
+
+const getLowStockProductFromDB = async (storeId: string, user: IAuthUser) => {
+  await checkStoreAccess(storeId, user);
+  const isStaff = user.role === UserRole.STAFF;
+  return prisma.product.findMany({
+    where: {
+      storeId,
+      isActive: true,
+      stock: { lte: prisma.product.fields.lowStockThreshold },
     },
+    orderBy: { stock: "asc" },
+    include: { category: true },
+    omit: { buyPrice: isStaff },
   });
 };
 
@@ -262,5 +279,6 @@ export const productService = {
   getProductFromDB,
   getSingleProductFromDB,
   updateProductIntoDB,
-  deleteProductFromDB
+  getLowStockProductFromDB,
+  deleteProductFromDB,
 };

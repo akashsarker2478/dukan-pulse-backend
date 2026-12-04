@@ -19,6 +19,11 @@ router.get(
   auth(UserRole.MERCHANT, UserRole.STAFF),
   productController.getProduct,
 );
+router.get(
+  "/low-stock",
+  auth(UserRole.MERCHANT, UserRole.STAFF),
+  productController.getLowStockProducts,
+);
 
 router.get(
   "/:productId",
@@ -31,7 +36,9 @@ router.patch(
   auth(UserRole.MERCHANT, UserRole.STAFF),
   validationRequest(productValidation.updateProductZodSchema),
   productController.updateProduct,
-)
+);
+
+
 
 router.delete(
   "/:productId",
