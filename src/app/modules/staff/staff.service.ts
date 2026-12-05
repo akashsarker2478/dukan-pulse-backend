@@ -47,7 +47,7 @@ const createStaffIntoDB = async (
   return {
     ...createdStaff,
     storeName: store.name,
-    merchantName: (store as { owner?: { name?: string } }).owner?.name ?? null,
+    merchantName: store.owner.name
   };
 };
 

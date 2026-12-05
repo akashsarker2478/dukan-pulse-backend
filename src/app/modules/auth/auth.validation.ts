@@ -16,7 +16,7 @@ const registerZodSchema = z.object({
         issue.input === undefined
           ? "email is required"
           : "invalid email address",
-    }),
+    }).trim().toLowerCase(),
 
     password: z
       .string({ error: "password is required" })
@@ -46,7 +46,7 @@ const loginZodSchema = z.object({
         issue.input === undefined
           ? "email is required"
           : "invalid email address",
-    }),
+    }).trim().toLowerCase(),
 
     password: z
       .string({ error: "password is required" })

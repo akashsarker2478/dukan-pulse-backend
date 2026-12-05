@@ -1,0 +1,14 @@
+model Payment {
+  id          String        @id @default(uuid())
+  orderId     String        @map("order_id")
+  amount      Decimal       @db.Decimal(10, 2)
+  method      PaymentMethod
+  createdById String        @map("created_by_id")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  order     Order @relation(fields: [orderId], references: [id])
+  createdBy User  @relation(fields: [createdById], references: [id])
+
+  @@index([orderId])
+  @@map("payments")
+}
