@@ -2,9 +2,7 @@ import z from "zod";
 
 const orderItemSchema = z.object({
   productId: z
-  .string({ error: "Product ID is required" })
-  .min(1,{error: "Product ID cannot be empty"}),
-
+    .uuid({ error: "A valid product ID is required" }),
   quantity: z
     .number({ error: "Quantity is required" })
     .int({ error: "Quantity must be a whole number" })
@@ -15,16 +13,18 @@ const createOrderZodSchema = z.object({
   body: z.object({
     items: z
       .array(orderItemSchema, { error: "Order items are required" })
-      .min(1, { error: "At least one item is required to create an order" }),
+      .min(1, { error: "At least one item is required to create an order" })
+      .refine(
+        (items) => new Set(items.map((i) => i.productId)).size === items.length,
+        {
+          error:
+            "Duplicate products are not allowed, increase the quantity instead",
+        },
+      ),
 
     discount: z
       .number()
       .min(0, { error: "Discount cannot be negative" })
-      .optional(),
-
-    vatAmount: z
-      .number()
-      .min(0, { error: "VAT amount cannot be negative" })
       .optional(),
 
     paidAmount: z
@@ -32,7 +32,7 @@ const createOrderZodSchema = z.object({
       .min(0, { error: "Paid amount cannot be negative" })
       .optional(),
 
-    dueDate: z.string().optional(),
+    dueDate: z.coerce.date({ error: "Invalid due date" }).optional(),
 
     paymentMethod: z
       .enum(["CASH", "CARD", "MOBILE_BANKING", "DUE"], {

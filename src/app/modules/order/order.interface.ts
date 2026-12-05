@@ -1,12 +1,6 @@
-export interface ICreateOrderItemInput {
-  productId: string;
-  quantity: number;
-}
-
 export interface ICreateOrderPayload {
-  items: ICreateOrderItemInput[];
+  items: {productId: string, quantity: number}[];
   discount?: number;
-  vatAmount?: number;
   paidAmount?: number;
   dueDate?: string;
   paymentMethod?: "CASH" | "CARD" | "MOBILE_BANKING" | "DUE";
