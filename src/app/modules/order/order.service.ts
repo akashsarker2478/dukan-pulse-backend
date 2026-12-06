@@ -230,8 +230,51 @@ const getAllOrderFromDB = async (
     data: orders,
   };
 };
+const getSingleOrderFromDB = async (
+  storeId: string,
+  orderId: string,
+  user: IAuthUser,
+) => {
+  await checkStoreAccess(storeId, user);
+  const order = await prisma.order.findFirst({
+    where: {
+      storeId,
+      id: orderId,
+    },
+    include: {
+      store: {
+        select: {
+          name: true,
+          address: true,
+          phone: true,
+          logo: true,
+          vatRate: true,
+        },
+      },
+      createdBy: { select: { id: true, name: true } },
+      orderItems: {
+        include: { product: { select: { name: true, sku: true } } },
+      },
+      payments: {
+        orderBy: { createdAt: "asc" },
+        include: { createdBy: { select: { name: true } } },
+      },
+    },
+  });
+  if (!order) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Order not found in this store");
+  }
+  if (user.role === UserRole.STAFF) {
+    return {
+      ...order,
+      orderItems: hideBuyPriceInItems(order.orderItems),
+    };
+  }
 
+  return order;
+};
 export const orderService = {
   createOrderIntoDB,
   getAllOrderFromDB,
+  getSingleOrderFromDB,
 };

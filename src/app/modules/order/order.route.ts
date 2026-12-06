@@ -20,4 +20,10 @@ router.get(
   orderController.getAllOrders,
 );
 
+router.get(
+  "/:orderId",
+  auth(UserRole.MERCHANT, UserRole.STAFF),
+  orderController.getSingleOrder,
+);
+
 export const orderRoutes = router;

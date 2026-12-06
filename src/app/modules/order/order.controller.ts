@@ -33,7 +33,25 @@ const getAllOrders = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getSingleOrder = catchAsync(async (req: Request, res: Response) => {
+  const storeId = req.params.storeId as string;
+  const orderId = req.params.orderId as string;
+  const user = req.user as IAuthUser;
+  const result = await orderService.getSingleOrderFromDB(
+    storeId,
+    orderId,
+    user,
+  );
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Order retrieved successfully",
+    data: result,
+  });
+});
+
 export const orderController = {
   createOrder,
   getAllOrders,
+  getSingleOrder,
 };

@@ -94,6 +94,14 @@
 
 - `PATCH /api/v1/stores/:storeId/staff/:staffId/status` - Toggle a store staff member's status between `ACTIVE` and `BLOCKED` *(Merchant only)*
 
+### **Order Management (`/api/v1/stores/:storeId/orders`)**
+
+- `POST /api/v1/stores/:storeId/orders` - Create a new POS order inside a `prisma.$transaction` with server-side discount, VAT, and total calculation, atomic product stock decrement, payment recording, due-order validation (`dueDate` and customer info when `dueAmount > 0`), and role-based `unitBuyPrice` masking *(Merchant & Staff)*
+
+- `GET /api/v1/stores/:storeId/orders` - Retrieve paginated store orders with search (`invoiceNumber`, `customerName`, `customerPhone`), filtering (`paymentMethod`, `status`, `hasDue`), and `+06:00` day-range filtering (`from`, `to`) *(Merchant & Staff)*
+
+- `GET /api/v1/stores/:storeId/orders/:orderId` - Retrieve a single store-scoped order with store invoice details, order items (with `unitBuyPrice` hidden for `STAFF`), and payment history *(Merchant & Staff)*
+
 ## 📂 Project Structure
 
 ```text
