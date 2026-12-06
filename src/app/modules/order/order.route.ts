@@ -5,13 +5,19 @@ import validationRequest from "../../middlewares/validateRequest";
 import { orderValidation } from "./order.validation";
 import { orderController } from "./order.controller";
 
-const router = Router({mergeParams : true});
+const router = Router({ mergeParams: true });
 
-router.post("/",
-    auth(UserRole.MERCHANT, UserRole.STAFF),
-    validationRequest(orderValidation.createOrderZodSchema),
-    orderController.createOrder
-)
+router.post(
+  "/",
+  auth(UserRole.MERCHANT, UserRole.STAFF),
+  validationRequest(orderValidation.createOrderZodSchema),
+  orderController.createOrder,
+);
 
+router.get(
+  "/",
+  auth(UserRole.MERCHANT, UserRole.STAFF),
+  orderController.getAllOrders,
+);
 
 export const orderRoutes = router;

@@ -1,10 +1,16 @@
+import { Prisma } from "../../../../generated/prisma/browser";
 import { PaymentMethod, UserRole } from "../../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
 import ApiError from "../../../shared/apiError";
 import { checkStoreAccess } from "../../../shared/storeAccess";
-import { generateInvoiceNumber, hideBuyPriceInItems, round2 } from "../../utils/order.utils";
+import {
+  generateInvoiceNumber,
+  hideBuyPriceInItems,
+  parseDay,
+  round2,
+} from "../../utils/order.utils";
 import { IAuthUser } from "../category/category.interface";
-import { ICreateOrderPayload } from "./order.interface";
+import { ICreateOrderPayload, IGetOrdersQuery } from "./order.interface";
 import httpStatus from "http-status";
 
 const createOrderIntoDB = async (
@@ -88,7 +94,7 @@ const createOrderIntoDB = async (
         "Customer name, customer phone and due date are required for a due order",
       );
     }
-    const startOfToday = new Date()
+    const startOfToday = new Date();
     startOfToday.setUTCHours(0, 0, 0, 0);
     if (new Date(payload.dueDate) < startOfToday) {
       throw new ApiError(
@@ -131,46 +137,101 @@ const createOrderIntoDB = async (
         customerName: payload.customerName,
         customerPhone: payload.customerPhone,
         storeId,
-        createdById:user.id,
-        orderItems:{
-            create:lines.map((l)=>({
-                productId:l.productId,
-                quantity:l.quantity,
-                unitBuyPrice:l.unitBuyPrice,
-                unitSellPrice:l.unitSellPrice,
-                totalPrice:round2(l.unitSellPrice * l.quantity)
-
-            }))
-        }
+        createdById: user.id,
+        orderItems: {
+          create: lines.map((l) => ({
+            productId: l.productId,
+            quantity: l.quantity,
+            unitBuyPrice: l.unitBuyPrice,
+            unitSellPrice: l.unitSellPrice,
+            totalPrice: round2(l.unitSellPrice * l.quantity),
+          })),
+        },
       },
-      include:{
-        orderItems:{
-            include:{product:{select:{name:true,sku:true}}}
-        }
-      }
+      include: {
+        orderItems: {
+          include: { product: { select: { name: true, sku: true } } },
+        },
+      },
     });
-    if(paidAmount >0){
-        await tx.payment.create({
-            data:{
-                orderId:created.id,
-                amount:paidAmount,
-                method:paymentMethod,
-                createdById:user.id
-            }
-        })
+    if (paidAmount > 0) {
+      await tx.payment.create({
+        data: {
+          orderId: created.id,
+          amount: paidAmount,
+          method: paymentMethod,
+          createdById: user.id,
+        },
+      });
     }
     return created;
   });
 
-  if(user.role === UserRole.STAFF){
-    return{
-        ...order,
-        orderItems:hideBuyPriceInItems(order.orderItems)
-    }
+  if (user.role === UserRole.STAFF) {
+    return {
+      ...order,
+      orderItems: hideBuyPriceInItems(order.orderItems),
+    };
   }
   return order;
 };
 
+const getAllOrderFromDB = async (
+  storeId: string,
+  query: IGetOrdersQuery,
+  user: IAuthUser,
+) => {
+  await checkStoreAccess(storeId, user);
+  const page = Math.max(Math.floor(Number(query.page)) || 1, 1);
+  const limit = Math.min(
+    Math.max(Math.floor(Number(query.limit)) || 10, 1),
+    100,
+  );
+  //default-10,min-1,max-100
+  const skip = (page - 1) * limit;
+  const where: Prisma.OrderWhereInput = { storeId };
+  if (query.paymentMethod) {
+    where.paymentMethod = query.paymentMethod;
+  }
+  if (query.status) {
+    where.status = query.status;
+  }
+  if (query.hasDue === "true") {
+    where.dueAmount = { gt: 0 };
+  }
+  const from = parseDay(query.from, false);
+  const to = parseDay(query.to, true);
+  if (from || to) {
+    where.createdAt = { gte: from, lte: to };
+  }
+  const searchTerm = query.search?.trim();
+  if (searchTerm) {
+    where.OR = [
+      { invoiceNumber: { contains: searchTerm, mode: "insensitive" } },
+      { customerName: { contains: searchTerm, mode: "insensitive" } },
+      { customerPhone: { contains: searchTerm } },
+    ];
+  }
+  const [orders, total] = await Promise.all([
+    prisma.order.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { createdAt: "desc" },
+      include: {
+        createdBy: { select: { id: true, name: true } },
+        _count: { select: { orderItems: true } },
+      },
+    }),
+    prisma.order.count({ where }),
+  ]);
+  return {
+    meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    data: orders,
+  };
+};
+
 export const orderService = {
-    createOrderIntoDB
-}
+  createOrderIntoDB,
+  getAllOrderFromDB,
+};

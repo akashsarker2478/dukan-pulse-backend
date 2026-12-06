@@ -4,6 +4,7 @@ import { IAuthUser } from "../category/category.interface";
 import { orderService } from "./order.service";
 import { sendResponse } from "../../../shared/sendResponse";
 import httpStatus from "http-status";
+import { IGetOrdersQuery } from "./order.interface";
 
 const createOrder = catchAsync(async (req: Request, res: Response) => {
   const storeId = req.params.storeId as string;
@@ -18,4 +19,21 @@ const createOrder = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-export const orderController = { createOrder };
+const getAllOrders = catchAsync(async (req: Request, res: Response) => {
+  const storeId = req.params.storeId as string;
+  const query = req.query as IGetOrdersQuery;
+  const user = req.user as IAuthUser;
+  const result = await orderService.getAllOrderFromDB(storeId, query, user);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Orders retrieved successfully",
+    data: result,
+  });
+});
+
+export const orderController = {
+  createOrder,
+  getAllOrders,
+};
