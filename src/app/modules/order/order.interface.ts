@@ -20,3 +20,8 @@ export interface IGetOrdersQuery {
   from?: string;
   to?: string;
 }
+
+export interface ICollectDuePayload{
+  amount:number;
+  paymentMethod:PaymentMethod;
+}

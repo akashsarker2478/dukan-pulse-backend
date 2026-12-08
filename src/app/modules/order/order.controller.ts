@@ -50,8 +50,28 @@ const getSingleOrder = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const collectDue = catchAsync(async (req: Request, res: Response) => {
+  const storeId = req.params.storeId as string;
+  const orderId = req.params.orderId as string;
+  const payload = req.body;
+  const user = req.user as IAuthUser;
+  const result = await orderService.collectDueIntoDB(
+    storeId,
+    orderId,
+    payload,
+    user,
+  );
+  sendResponse(res, {
+    statusCode: httpStatus.CREATED,
+    success: true,
+    message: "Due payment collected successfully!",
+    data: result,
+  });
+});
+
 export const orderController = {
   createOrder,
   getAllOrders,
   getSingleOrder,
+  collectDue
 };

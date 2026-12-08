@@ -10,7 +10,11 @@ import {
   round2,
 } from "../../utils/order.utils";
 import { IAuthUser } from "../category/category.interface";
-import { ICreateOrderPayload, IGetOrdersQuery } from "./order.interface";
+import {
+  ICollectDuePayload,
+  ICreateOrderPayload,
+  IGetOrdersQuery,
+} from "./order.interface";
 import httpStatus from "http-status";
 
 const createOrderIntoDB = async (
@@ -273,8 +277,67 @@ const getSingleOrderFromDB = async (
 
   return order;
 };
+
+const collectDueIntoDB = async (
+  storeId: string,
+  orderId: string,
+  payload: ICollectDuePayload,
+  user: IAuthUser,
+) => {
+  await checkStoreAccess(storeId, user);
+  const amount = round2(payload.amount);
+  const order = await prisma.order.findFirst({
+    where: {
+      storeId,
+      id: orderId,
+    },
+  });
+  if (!order) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Order not found in this store");
+  }
+  //বাকি আছে কিনা, আর টাকা বাকির বেশি কিনা
+  const currentDue = Number(order.dueAmount);
+  if (currentDue <= 0) {
+    throw new ApiError(httpStatus.BAD_REQUEST, "This order has no due amount");
+  }
+  if (amount > currentDue) {
+    throw new ApiError(
+      httpStatus.BAD_REQUEST,
+      `Amount cannot be greater than the due amount (${currentDue})`,
+    );
+  }
+  await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
+      where: {
+        id: orderId,
+        storeId,
+        dueAmount: { gte: amount },
+      },
+      data: {
+        paidAmount: { increment: amount },
+        dueAmount: { decrement: amount },
+      },
+    });
+    if (result.count === 0) {
+      throw new ApiError(
+        httpStatus.CONFLICT,
+        "The due amount has changed, please refresh and try again",
+      );
+    }
+    await tx.payment.create({
+      data: {
+        orderId,
+        amount,
+        method: payload.paymentMethod,
+        createdById: user.id,
+      },
+    });
+  });
+  return getSingleOrderFromDB(storeId, orderId, user);
+};
 export const orderService = {
   createOrderIntoDB,
   getAllOrderFromDB,
   getSingleOrderFromDB,
+  collectDueIntoDB,
 };

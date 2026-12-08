@@ -1,8 +1,7 @@
 import z from "zod";
 
 const orderItemSchema = z.object({
-  productId: z
-    .uuid({ error: "A valid product ID is required" }),
+  productId: z.uuid({ error: "A valid product ID is required" }),
   quantity: z
     .number({ error: "Quantity is required" })
     .int({ error: "Quantity must be a whole number" })
@@ -53,6 +52,19 @@ const createOrderZodSchema = z.object({
   }),
 });
 
+const collectDueZodSchema = z.object({
+  body: z.object({
+    amount: z
+      .number({ error: "Amount is required" })
+      .positive({ error: "Amount must be greater than 0" }),
+
+    paymentMethod: z.enum(["CASH", "CARD", "MOBILE_BANKING"], {
+      error: "Invalid payment method",
+    }).default("CASH"),
+  }),
+});
+
 export const orderValidation = {
   createOrderZodSchema,
+  collectDueZodSchema,
 };

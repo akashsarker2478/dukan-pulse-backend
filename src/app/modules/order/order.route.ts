@@ -26,4 +26,10 @@ router.get(
   orderController.getSingleOrder,
 );
 
+router.post(
+  "/:orderId/payments",
+  auth(UserRole.MERCHANT, UserRole.STAFF),
+  validationRequest(orderValidation.collectDueZodSchema),
+  orderController.collectDue,
+);
 export const orderRoutes = router;

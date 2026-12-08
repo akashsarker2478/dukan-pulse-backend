@@ -102,6 +102,8 @@
 
 - `GET /api/v1/stores/:storeId/orders/:orderId` - Retrieve a single store-scoped order with store invoice details, order items (with `unitBuyPrice` hidden for `STAFF`), and payment history *(Merchant & Staff)*
 
+- `POST /api/v1/stores/:storeId/orders/:orderId/payments` - Collect partial or full due payment for a store order inside a `prisma.$transaction` with `dueAmount` overflow protection, atomic `paidAmount`/`dueAmount` updates, and payment audit history *(Merchant & Staff)*
+
 ## 📂 Project Structure
 
 ```text
