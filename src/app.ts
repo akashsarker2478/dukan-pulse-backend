@@ -13,8 +13,11 @@ import { staffRoutes } from "./app/modules/staff/staff.route";
 import { orderRoutes } from "./app/modules/order/order.route";
 import { dueRoutes } from "./app/modules/due/due.route";
 import { notificationRoutes } from "./app/modules/notification/notification.route";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 
 const app: Application = express();
+app.use(helmet());
 
 //middleware
 app.use(
@@ -27,20 +30,42 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+const apiLimiter = rateLimit({
+  windowMs:10*60*1000 ,//15min
+  max: 1000, //max 200 request  ata 200
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many requests, please try again later.",
+  },
+})
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, 
+  max: 200, //deploy er somoy ata 20 korte hobe 
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many authentication attempts, please try again later.",
+  },
+});
+
 app.get("/", (req: Request, res: Response) => {
   res.send("Dukan Pulse API is running");
 });
 
 //routes
-app.use("/api/v1/auth", authRouter);
-app.use("/api/v1/admin",adminRoutes);
-app.use("/api/v1/stores",storeRoutes)
-app.use("/api/v1/stores/:storeId/categories", categoryRoutes);
-app.use("/api/v1/stores/:storeId/products",productRoutes);
-app.use("/api/v1/stores/:storeId/staff",staffRoutes);
-app.use("/api/v1/stores/:storeId/orders", orderRoutes);
-app.use("/api/v1/stores/:storeId/dues", dueRoutes);
-app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/auth",authLimiter, authRouter);
+app.use("/api/v1/admin", apiLimiter, adminRoutes);
+app.use("/api/v1/stores", apiLimiter, storeRoutes);
+app.use("/api/v1/stores/:storeId/categories", apiLimiter, categoryRoutes);
+app.use("/api/v1/stores/:storeId/products", apiLimiter, productRoutes);
+app.use("/api/v1/stores/:storeId/staff", apiLimiter, staffRoutes);
+app.use("/api/v1/stores/:storeId/orders", apiLimiter, orderRoutes);
+app.use("/api/v1/stores/:storeId/dues", apiLimiter, dueRoutes);
+app.use("/api/v1/notifications", apiLimiter, notificationRoutes);
 
 //not found middleware
 app.use(notFound)
