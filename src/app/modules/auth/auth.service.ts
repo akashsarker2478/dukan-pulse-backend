@@ -1,12 +1,13 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../../../lib/prisma";
 import { ILoginPayload, IRegisterMerchantPayload } from "./auth.interface";
-import { UserRole, UserStatus } from "../../../../generated/prisma/enums";
+import { NotificationType, UserRole, UserStatus } from "../../../../generated/prisma/enums";
 import { jwtHelper } from "../../../shared/jwtHelper";
 import config from "../../../config";
 import ApiError from "../../../shared/apiError";
 import httpStatus from "http-status";
 import { assertStoreAccessible } from "../../../shared/storeAccess";
+import { getAdminIds, notifyUsers } from "../../../shared/notify";
 
 //merchant register
 const registerMerchantIntoDB = async (payload: IRegisterMerchantPayload) => {
@@ -51,6 +52,12 @@ const registerMerchantIntoDB = async (payload: IRegisterMerchantPayload) => {
       user: newUser,
       store: newStore,
     };
+  });
+  await notifyUsers(await getAdminIds(), {
+    type: NotificationType.STORE_REQUEST,
+    title: "New merchant request",
+    message: `${result.user.name} applied to open "${result.store.name}"`,
+    storeId: result.store.id,
   });
   return result;
 };

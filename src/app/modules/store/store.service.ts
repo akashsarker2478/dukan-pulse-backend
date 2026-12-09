@@ -1,13 +1,15 @@
-import { StoreStatus } from "../../../../generated/prisma/enums";
+import { NotificationType, StoreStatus } from "../../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
 import ApiError from "../../../shared/apiError";
+import { getAdminIds, notifyUsers } from "../../../shared/notify";
 import { ICreateStorePayload } from "./store.interface";
 import httpStatus from "http-status";
+
 const createStoreIntoDB = async (
   userId: string,
   payload: ICreateStorePayload,
 ) => {
-  return prisma.store.create({
+  const createStore = await prisma.store.create({
     data: {
       name: payload.name,
       address: payload.address,
@@ -18,7 +20,21 @@ const createStoreIntoDB = async (
       ownerId: userId,
       status: "PENDING",
     },
+    include: {
+      owner: {
+        select: { name: true },
+      },
+    },
   });
+//notification
+  await notifyUsers(await getAdminIds(), {
+    type: NotificationType.STORE_REQUEST,
+    title: "New store request",
+    message: `${createStore.owner.name} requested a new store "${createStore.name}"`,
+    storeId: createStore.id,
+  });
+
+  return createStore;
 };
 
 const getMyStoreIntoDB = async(userId : string, status?: StoreStatus)=>{

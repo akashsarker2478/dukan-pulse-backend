@@ -1,4 +1,5 @@
 import {
+  NotificationType,
   StoreStatus,
   UserRole,
   UserStatus,
@@ -6,6 +7,7 @@ import {
 import { prisma } from "../../../lib/prisma";
 import ApiError from "../../../shared/apiError";
 import httpStatus from "http-status";
+import { notifyUsers } from "../../../shared/notify";
 
 const getMerchantFromDB = async (status?: UserStatus) => {
   return prisma.user.findMany({
@@ -41,7 +43,7 @@ const updateMerchantStatusIntoDB = async (id: string, status: UserStatus) => {
     throw new ApiError(httpStatus.NOT_FOUND, "Merchant not found");
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updateMerchant =await prisma.$transaction(async (tx) => {
     const updatedMerchant = await tx.user.update({
       where: { id },
       data: { status },
@@ -57,6 +59,20 @@ const updateMerchantStatusIntoDB = async (id: string, status: UserStatus) => {
 
     return updatedMerchant;
   });
+  await notifyUsers([id], {
+    type: NotificationType.APPROVAL_UPDATE,
+    title:
+      status === UserStatus.ACTIVE
+        ? "Your account is approved"
+        : "Your account has been blocked",
+    message:
+      status === UserStatus.ACTIVE
+        ? "Your merchant account is now active. You can start managing your stores."
+        : "Your merchant account has been blocked. Please contact support.",
+  });
+
+  return updateMerchant;
+
 };
 
 const getAllStoresIntoDB = async (status?: StoreStatus) => {
@@ -138,6 +154,18 @@ const updatedStoreStatusIntoDB = async (
         },
       },
     },
+  });
+  await notifyUsers([store.owner.id], {
+    type: NotificationType.APPROVAL_UPDATE,
+    title:
+      status === StoreStatus.ACTIVE
+        ? "Your store is approved"
+        : "Your store has been blocked",
+    message:
+      status === StoreStatus.ACTIVE
+        ? `"${store.name}" is now active.`
+        : `"${store.name}" has been blocked. Please contact support.`,
+    storeId: store.id,
   });
 
   return {

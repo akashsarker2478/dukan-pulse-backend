@@ -1,7 +1,8 @@
 import { Prisma } from "../../../../generated/prisma/browser";
-import { PaymentMethod, UserRole } from "../../../../generated/prisma/enums";
+import { NotificationType, PaymentMethod, UserRole, UserStatus } from "../../../../generated/prisma/enums";
 import { prisma } from "../../../lib/prisma";
 import ApiError from "../../../shared/apiError";
+import { notifyUsers } from "../../../shared/notify";
 import { checkStoreAccess } from "../../../shared/storeAccess";
 import {
   generateInvoiceNumber,
@@ -53,6 +54,8 @@ const createOrderIntoDB = async (
       quantity: item.quantity,
       unitBuyPrice: Number(product.buyPrice),
       unitSellPrice: Number(product.sellPrice),
+      stockBefore: product.stock,
+      lowStockThreshold: product.lowStockThreshold
     };
   });
 
@@ -170,6 +173,34 @@ const createOrderIntoDB = async (
     }
     return created;
   });
+  //notifications
+  const crossed = lines.filter(
+    (l) =>
+      l.stockBefore > l.lowStockThreshold &&
+      l.stockBefore - l.quantity <= l.lowStockThreshold,
+  );
+
+  if (crossed.length > 0) {
+    const staff = await prisma.user.findMany({
+      where: {
+        storeId,
+        role: UserRole.STAFF,
+        status: UserStatus.ACTIVE,
+      },
+      select: { id: true },
+    });
+
+    const recipients = [store.ownerId, ...staff.map((s) => s.id)];
+
+    for (const l of crossed) {
+      await notifyUsers(recipients, {
+        type: NotificationType.LOW_STOCK,
+        title: "Low stock",
+        message: `${l.name} is running low (${l.stockBefore - l.quantity} left)`,
+        storeId,
+      });
+    }
+  }
 
   if (user.role === UserRole.STAFF) {
     return {
