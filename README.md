@@ -108,6 +108,12 @@
 
 - `GET /api/v1/stores/:storeId/dues` - Retrieve paginated store due receivables (`dueAmount > 0`) sorted by earliest `dueDate`, with `dueSoon=true` (due within 2 days or overdue) filter, multi-field search (`invoiceNumber`, `customerName`, `customerPhone`), and aggregated `totalDueAmount` summary *(Merchant & Staff)*
 
+### **Notifications (`/api/v1/notifications`)**
+
+- `GET /api/v1/notifications` - Retrieve paginated notifications and `unreadCount` for the logged-in user, with `isRead` (`true`/`false`) filtering *(Authenticated Users)*
+- `PATCH /api/v1/notifications/read-all` - Mark all unread notifications for the logged-in user as read *(Authenticated Users)*
+- `PATCH /api/v1/notifications/:id/read` - Mark a specific notification as read *(Authenticated Users)*
+
 ## 📂 Project Structure
 
 ```text

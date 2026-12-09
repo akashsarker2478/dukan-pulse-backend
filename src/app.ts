@@ -12,6 +12,7 @@ import { productRoutes } from "./app/modules/product/product.route";
 import { staffRoutes } from "./app/modules/staff/staff.route";
 import { orderRoutes } from "./app/modules/order/order.route";
 import { dueRoutes } from "./app/modules/due/due.route";
+import { notificationRoutes } from "./app/modules/notification/notification.route";
 
 const app: Application = express();
 
@@ -39,6 +40,7 @@ app.use("/api/v1/stores/:storeId/products",productRoutes);
 app.use("/api/v1/stores/:storeId/staff",staffRoutes);
 app.use("/api/v1/stores/:storeId/orders", orderRoutes);
 app.use("/api/v1/stores/:storeId/dues", dueRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
 
 //not found middleware
 app.use(notFound)

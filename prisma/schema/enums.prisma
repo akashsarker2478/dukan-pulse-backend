@@ -38,3 +38,10 @@ enum StoreType {
   CLOTHING
   OTHER
 }
+
+enum NotificationType {
+  STORE_REQUEST
+  APPROVAL_UPDATE
+  DUE_ALERT
+  LOW_STOCK
+}
