@@ -15,6 +15,7 @@ import { dueRoutes } from "./app/modules/due/due.route";
 import { notificationRoutes } from "./app/modules/notification/notification.route";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import { dashboardRoutes } from "./app/modules/dashboard/dashboard.router";
 
 const app: Application = express();
 app.use(helmet());
@@ -31,7 +32,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 const apiLimiter = rateLimit({
-  windowMs:10*60*1000 ,//15min
+  windowMs: 10 * 60 * 1000, //15min
   max: 1000, //max 200 request  ata 200
   standardHeaders: true,
   legacyHeaders: false,
@@ -39,11 +40,11 @@ const apiLimiter = rateLimit({
     success: false,
     message: "Too many requests, please try again later.",
   },
-})
+});
 
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, 
-  max: 200, //deploy er somoy ata 20 korte hobe 
+  windowMs: 15 * 60 * 1000,
+  max: 200, //deploy er somoy ata 20 korte hobe
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -57,7 +58,7 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 //routes
-app.use("/api/v1/auth",authLimiter, authRouter);
+app.use("/api/v1/auth", authLimiter, authRouter);
 app.use("/api/v1/admin", apiLimiter, adminRoutes);
 app.use("/api/v1/stores", apiLimiter, storeRoutes);
 app.use("/api/v1/stores/:storeId/categories", apiLimiter, categoryRoutes);
@@ -66,10 +67,11 @@ app.use("/api/v1/stores/:storeId/staff", apiLimiter, staffRoutes);
 app.use("/api/v1/stores/:storeId/orders", apiLimiter, orderRoutes);
 app.use("/api/v1/stores/:storeId/dues", apiLimiter, dueRoutes);
 app.use("/api/v1/notifications", apiLimiter, notificationRoutes);
+app.use("/api/v1/stores/:storeId/dashboard", apiLimiter, dashboardRoutes);
 
 //not found middleware
-app.use(notFound)
+app.use(notFound);
 //global error handler middleware
-app.use(globalErrorHandler)
+app.use(globalErrorHandler);
 
 export default app;
