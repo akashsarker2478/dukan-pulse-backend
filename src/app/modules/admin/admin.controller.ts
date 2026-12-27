@@ -57,9 +57,21 @@ const updateStoreStatus = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getStats = catchAsync(async (req: Request, res: Response) => {
+  const result = await adminService.getStatsFromDB();
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Platform stats retrieved successfully",
+    data: result,
+  });
+});
+
 export const adminController = {
   getMerchants,
   updateMerchantStatus,
   getStores,
-  updateStoreStatus
+  updateStoreStatus,
+  getStats
 };

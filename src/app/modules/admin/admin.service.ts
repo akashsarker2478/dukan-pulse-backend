@@ -173,9 +173,56 @@ const updatedStoreStatusIntoDB = async (
   }
 };
 
+const getStatsFromDB = async () => {
+  const countMerchants = (status?: UserStatus) =>
+    prisma.user.count({ where: { role: UserRole.MERCHANT, status } });
+
+  const countStores = (status?: StoreStatus) =>
+    prisma.store.count({ where: { status } });
+
+  const [
+    merchantTotal,
+    merchantPending,
+    merchantActive,
+    merchantBlocked,
+    storeTotal,
+    storePending,
+    storeActive,
+    storeBlocked,
+  ] = await Promise.all([
+    countMerchants(),
+    countMerchants(UserStatus.PENDING),
+    countMerchants(UserStatus.ACTIVE),
+    countMerchants(UserStatus.BLOCKED),
+    countStores(),
+    countStores(StoreStatus.PENDING),
+    countStores(StoreStatus.ACTIVE),
+    countStores(StoreStatus.BLOCKED),
+    
+  ]);
+
+  return {
+    merchants: {
+      total: merchantTotal,
+      pending: merchantPending,
+      active: merchantActive,
+      blocked: merchantBlocked,
+    },
+    stores: {
+      total: storeTotal,
+      pending: storePending,
+      active: storeActive,
+      blocked: storeBlocked,
+    },
+    staff: staffTotal,
+    orders: orderTotal,
+  };
+};
+
 export const adminService = {
   getMerchantFromDB,
   updateMerchantStatusIntoDB,
   getAllStoresIntoDB,
-  updatedStoreStatusIntoDB
+  updatedStoreStatusIntoDB,
+  getStatsFromDB
 };
