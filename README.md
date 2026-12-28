@@ -61,6 +61,8 @@
 
 - `PATCH /api/v1/admin/stores/:id/status` - Update store status to `ACTIVE` or `BLOCKED` (requires owner to be `ACTIVE` when activating) and return `previousStatus` *(Super Admin only)*
 
+- `GET /api/v1/admin/stats` - Retrieve platform-wide overview statistics for the admin panel *(Super Admin only)*
+
 ### **Category Management (`/api/v1/stores/:storeId/categories`)**
 - `POST /api/v1/stores/:storeId/categories` - Create a new category within a store with unique name check per store (`@@unique([storeId, name])`) and active store/user access verification *(Merchant or Staff)*
 
@@ -107,6 +109,10 @@
 ### **Due Management (`/api/v1/stores/:storeId/dues`)**
 
 - `GET /api/v1/stores/:storeId/dues` - Retrieve paginated store due receivables (`dueAmount > 0`) sorted by earliest `dueDate`, with `dueSoon=true` (due within 2 days or overdue) filter, multi-field search (`invoiceNumber`, `customerName`, `customerPhone`), and aggregated `totalDueAmount` summary *(Merchant & Staff)*
+
+### **Dashboard (`/api/v1/stores/:storeId/dashboard`)**
+
+- `GET /api/v1/stores/:storeId/dashboard` - Retrieve store-scoped dashboard analytics with role-based response shaping (`MERCHANT` vs `STAFF`), using `+06:00` (Asia/Dhaka) boundaries and historical `OrderItem` pricing for profit calculation *(Merchant & Staff)*
 
 ### **Notifications (`/api/v1/notifications`)**
 
