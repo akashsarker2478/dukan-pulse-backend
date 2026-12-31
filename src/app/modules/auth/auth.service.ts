@@ -174,9 +174,23 @@ const refreshToken = async (token: string) => {
   return { accessToken };
 };
 
+const getRegistrationStatusFromDB = async (id: string) => {
+  const user = await prisma.user.findFirst({
+    where: { id, role: UserRole.MERCHANT },
+    select: { status: true },
+  });
+
+  if (!user) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Registration not found");
+  }
+
+  return { status: user.status };
+};
+
 export const authService = {
   registerMerchantIntoDB,
   loginMerchantIntoDB,
   getMe,
-  refreshToken
+  refreshToken,
+  getRegistrationStatusFromDB
 };

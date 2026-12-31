@@ -79,10 +79,27 @@ const refreshToken = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getRegistrationStatus = catchAsync(async (req: Request, res: Response) => {
+  const result = await authService.getRegistrationStatusFromDB(
+    req.params.id as string,
+  );
+
+  
+  res.set("Cache-Control", "no-store");
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Registration status retrieved successfully",
+    data: result,
+  });
+});
+
 export const authController = {
   registerMerchant,
   loginMerchant,
   getMe,
   logOut,
-  refreshToken
+  refreshToken,
+  getRegistrationStatus
 };

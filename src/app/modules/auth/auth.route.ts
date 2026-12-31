@@ -23,4 +23,6 @@ router.post("/logout", authController.logOut);
 
 router.post("/refresh-token", authController.refreshToken);
 
+router.get("/registration-status/:id", authController.getRegistrationStatus);
+
 export const authRouter = router;
