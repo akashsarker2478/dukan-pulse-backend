@@ -211,34 +211,44 @@ const createOrderIntoDB = async (
   return order;
 };
 
-const getAllOrderFromDB = async (
+const getAllOrdersFromDB = async (
   storeId: string,
   query: IGetOrdersQuery,
   user: IAuthUser,
 ) => {
   await checkStoreAccess(storeId, user);
+
+  // পাতা আর সীমা
   const page = Math.max(Math.floor(Number(query.page)) || 1, 1);
-  const limit = Math.min(
-    Math.max(Math.floor(Number(query.limit)) || 10, 1),
-    100,
-  );
-  //default-10,min-1,max-100
+  const limit = Math.min(Math.max(Math.floor(Number(query.limit)) || 10, 1), 100);
   const skip = (page - 1) * limit;
+
+  // চিরকুট (শর্তের তালিকা)
   const where: Prisma.OrderWhereInput = { storeId };
+
   if (query.paymentMethod) {
     where.paymentMethod = query.paymentMethod;
   }
+
   if (query.status) {
     where.status = query.status;
   }
+
+  // staff শুধু নিজের কাটা বিল দেখবে
+if (user.role === UserRole.STAFF) {
+  where.createdById = user.id;
+}
+
   if (query.hasDue === "true") {
     where.dueAmount = { gt: 0 };
   }
+
   const from = parseDay(query.from, false);
   const to = parseDay(query.to, true);
   if (from || to) {
     where.createdAt = { gte: from, lte: to };
   }
+
   const searchTerm = query.search?.trim();
   if (searchTerm) {
     where.OR = [
@@ -247,6 +257,7 @@ const getAllOrderFromDB = async (
       { customerPhone: { contains: searchTerm } },
     ];
   }
+
   const [orders, total] = await Promise.all([
     prisma.order.findMany({
       where,
@@ -260,6 +271,7 @@ const getAllOrderFromDB = async (
     }),
     prisma.order.count({ where }),
   ]);
+
   return {
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     data: orders,
@@ -271,6 +283,7 @@ const getSingleOrderFromDB = async (
   user: IAuthUser,
 ) => {
   await checkStoreAccess(storeId, user);
+
   const order = await prisma.order.findFirst({
     where: {
       storeId,
@@ -296,9 +309,11 @@ const getSingleOrderFromDB = async (
       },
     },
   });
+
   if (!order) {
     throw new ApiError(httpStatus.NOT_FOUND, "Order not found in this store");
   }
+
   if (user.role === UserRole.STAFF) {
     return {
       ...order,
@@ -316,27 +331,34 @@ const collectDueIntoDB = async (
   user: IAuthUser,
 ) => {
   await checkStoreAccess(storeId, user);
+
   const amount = round2(payload.amount);
+
   const order = await prisma.order.findFirst({
     where: {
       storeId,
       id: orderId,
     },
   });
+
   if (!order) {
     throw new ApiError(httpStatus.NOT_FOUND, "Order not found in this store");
   }
-  //বাকি আছে কিনা, আর টাকা বাকির বেশি কিনা
+
+  // বাকি আছে কিনা, আর টাকা বাকির বেশি কিনা
   const currentDue = Number(order.dueAmount);
+
   if (currentDue <= 0) {
     throw new ApiError(httpStatus.BAD_REQUEST, "This order has no due amount");
   }
+
   if (amount > currentDue) {
     throw new ApiError(
       httpStatus.BAD_REQUEST,
       `Amount cannot be greater than the due amount (${currentDue})`,
     );
   }
+
   await prisma.$transaction(async (tx) => {
     const result = await tx.order.updateMany({
       where: {
@@ -349,12 +371,14 @@ const collectDueIntoDB = async (
         dueAmount: { decrement: amount },
       },
     });
+
     if (result.count === 0) {
       throw new ApiError(
         httpStatus.CONFLICT,
         "The due amount has changed, please refresh and try again",
       );
     }
+
     await tx.payment.create({
       data: {
         orderId,
@@ -364,11 +388,12 @@ const collectDueIntoDB = async (
       },
     });
   });
+
   return getSingleOrderFromDB(storeId, orderId, user);
 };
 export const orderService = {
   createOrderIntoDB,
-  getAllOrderFromDB,
+  getAllOrdersFromDB,
   getSingleOrderFromDB,
   collectDueIntoDB,
 };

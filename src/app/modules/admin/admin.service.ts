@@ -214,8 +214,8 @@ const getStatsFromDB = async () => {
       active: storeActive,
       blocked: storeBlocked,
     },
-    staff: staffTotal,
-    orders: orderTotal,
+    // staff: staffTotal,
+    // orders: orderTotal,
   };
 };
 

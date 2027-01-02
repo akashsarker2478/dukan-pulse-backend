@@ -24,7 +24,7 @@ const getDashboardFromDB = async (storeId: string, user: IAuthUser) => {
         storeId,
         status: OrderStatus.COMPLETED,
         createdById: user.id,
-        createdAt: { gte: todayStart },
+        createdAt: { gte: monthStart },
       }
     : {
         storeId,
@@ -103,13 +103,22 @@ const getDashboardFromDB = async (storeId: string, user: IAuthUser) => {
     items: lowStockItems,
   };
 
-  //staff
+  // staff
   if (isStaff) {
-    const summary = summarize(orders);
-    const sales = summary.sales;
-    const orderCount = summary.orders;
+    const todayOrders = orders.filter((order) => order.createdAt >= todayStart);
+
+    const today = summarize(todayOrders);
+    const month = summarize(orders);
+
     return {
-      today: { sales: sales, orders: orderCount },
+      today: {
+        sales: today.sales,
+        orders: today.orders,
+      },
+      month: {
+        sales: month.sales,
+        orders: month.orders,
+      },
       myOrders: orders.slice(0, 10).map((o) => ({
         id: o.id,
         invoiceNumber: o.invoiceNumber,

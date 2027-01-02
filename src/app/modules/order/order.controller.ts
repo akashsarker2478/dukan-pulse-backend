@@ -23,7 +23,7 @@ const getAllOrders = catchAsync(async (req: Request, res: Response) => {
   const storeId = req.params.storeId as string;
   const query = req.query as IGetOrdersQuery;
   const user = req.user as IAuthUser;
-  const result = await orderService.getAllOrderFromDB(storeId, query, user);
+  const result = await orderService.getAllOrdersFromDB(storeId, query, user);
 
   sendResponse(res, {
     statusCode: httpStatus.OK,

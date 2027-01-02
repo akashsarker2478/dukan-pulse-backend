@@ -16,6 +16,7 @@ import { notificationRoutes } from "./app/modules/notification/notification.rout
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { dashboardRoutes } from "./app/modules/dashboard/dashboard.router";
+import { reportRoutes } from "./app/modules/report/report.route";
 
 const app: Application = express();
 app.use(helmet());
@@ -68,6 +69,7 @@ app.use("/api/v1/stores/:storeId/orders", apiLimiter, orderRoutes);
 app.use("/api/v1/stores/:storeId/dues", apiLimiter, dueRoutes);
 app.use("/api/v1/notifications", apiLimiter, notificationRoutes);
 app.use("/api/v1/stores/:storeId/dashboard", apiLimiter, dashboardRoutes);
+app.use("/api/v1/stores/:storeId/reports", apiLimiter, reportRoutes);
 
 //not found middleware
 app.use(notFound);

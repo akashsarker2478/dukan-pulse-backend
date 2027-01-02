@@ -75,6 +75,21 @@ type Sale = {
 };
 
 const salesA: Sale[] = [
+  // ---------- নভেম্বরের বিক্রি ----------
+  { daysAgo: 52, hour: 17, by: "staff", items: [[10, 3], [4, 2]] },
+  { daysAgo: 45, hour: 12, by: "staff", items: [[7, 1], [8, 3]] },
+  { daysAgo: 38, hour: 15, by: "merchant", items: [[6, 2], [9, 1]] },
+  { daysAgo: 33, hour: 11, by: "staff", items: [[0, 4], [3, 2]] },
+
+  // ---------- ডিসেম্বরের বিক্রি ----------
+  { daysAgo: 30, hour: 10, by: "staff", items: [[0, 3], [4, 2]] },
+  { daysAgo: 27, hour: 16, by: "merchant", items: [[6, 2], [8, 2]], discount: 15 },
+  { daysAgo: 22, hour: 12, by: "staff", items: [[1, 3], [3, 2], [5, 4]] },
+  { daysAgo: 18, hour: 18, by: "staff", items: [[10, 2], [11, 2]], method: PaymentMethod.MOBILE_BANKING },
+  { daysAgo: 14, hour: 11, by: "merchant", items: [[9, 2], [7, 1]] },
+  { daysAgo: 11, hour: 14, by: "staff", items: [[0, 2], [2, 3], [4, 3]] },
+
+  // ---------- গত ১০ দিন (আগের মতোই) ----------
   { daysAgo: 9, hour: 10, by: "staff", items: [[0, 3], [3, 2]] },
   { daysAgo: 9, hour: 15, by: "merchant", items: [[6, 1], [8, 2], [7, 1]] },
   { daysAgo: 8, hour: 11, by: "staff", items: [[1, 4], [4, 3]] },
